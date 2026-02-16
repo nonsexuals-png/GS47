@@ -182,4 +182,194 @@
                         ที่นั่ง #00
                     </div>
                     <h2 id="modalFullName" class="text-2xl md:text-3xl font-black mb-0.5 drop-shadow-lg">ยศ ชื่อ นามสกุล</h2>
-                    <p id="modalNickname" class="text-blue-200 font-bo
+                    <p id="modalNickname" class="text-blue-200 font-bold italic text-base drop-shadow-md">ชื่อเล่น: -</p>
+                </div>
+            </div>
+            
+            <!-- Content Area -->
+            <div class="overflow-y-auto p-5 md:p-6 space-y-5 text-gray-800 bg-white">
+                <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="info-pill bg-slate-50 border-slate-100">
+                        <label class="text-[9px] uppercase text-slate-400 font-black block mb-0.5">ตำแหน่งปัจจุบัน</label>
+                        <span id="modalPosition" class="text-slate-700 font-bold text-sm md:text-base">-</span>
+                    </div>
+                    <div class="info-pill bg-slate-50 border-slate-100">
+                        <label class="text-[9px] uppercase text-slate-400 font-black block mb-0.5">เบอร์โทรศัพท์</label>
+                        <!-- แสดงเบอร์โทรศัพท์ -->
+                        <span id="modalPhone" class="text-blue-700 font-black text-sm md:text-base">-</span>
+                    </div>
+                    <div class="info-pill bg-slate-50 border-slate-100">
+                        <label class="text-[9px] uppercase text-slate-400 font-black block mb-0.5">Instagram</label>
+                        <span id="modalIG" class="text-pink-600 font-black text-sm md:text-base">-</span>
+                    </div>
+                    <div class="info-pill bg-slate-50 border-slate-100">
+                        <label class="text-[9px] uppercase text-slate-400 font-black block mb-0.5">สถานะ</label>
+                        <span id="modalStatus" class="text-blue-800 font-bold text-sm md:text-base">-</span>
+                    </div>
+                </section>
+
+                <section>
+                    <label class="text-[9px] uppercase text-slate-400 font-black block mb-1.5">ข้อความถึงเพื่อน</label>
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 text-blue-900 italic font-medium leading-relaxed text-sm">
+                        <p id="modalMessage">"-"</p>
+                    </div>
+                </section>
+
+                <button onclick="closeModal()" class="w-full bg-slate-900 text-white py-3.5 rounded-xl font-black text-base hover:bg-black transition-all shadow-xl active:scale-95">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRCJUfNHvOshKc8afyHvk_aJubIjzr5Z1kysOYilI2FQmqu2zMn2kkah3y53X9BgnE0voLwuwplHbB3/pub?output=csv';
+        let studentData = [];
+        const SEATS_PER_ROW = 12;
+
+        const MALE_ICON = `<svg xmlns="http://www.w3.org/2000/svg" class="w-20 h-20 text-slate-300" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>`;
+        const FEMALE_ICON = `<svg xmlns="http://www.w3.org/2000/svg" class="w-20 h-20 text-pink-200" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/><path d="M12 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" opacity=".3"/></svg>`;
+
+        function getVal(row, headerName) {
+            if (!row || !headerName) return null;
+            const keys = Object.keys(row);
+            // ค้นหาหัวคอลัมน์ที่ตรงกัน (ไม่สนใจช่องว่างหน้าหลังและตัวเล็กใหญ่)
+            const targetKey = keys.find(k => k.trim().toLowerCase() === headerName.trim().toLowerCase());
+            return targetKey ? row[targetKey] : null;
+        }
+
+        function getDutyDateString() {
+            const now = new Date();
+            return `${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()}`;
+        }
+
+        function checkDuty(student) {
+            const dutyContent = getVal(student, "เวรทั่วไป/เวรต้อนรับ");
+            return dutyContent ? dutyContent.toString().trim().includes(getDutyDateString()) : false;
+        }
+
+        function formatDriveLink(url) {
+            if (!url || typeof url !== 'string') return "";
+            const match = url.match(/(?:id=|d\/)([a-zA-Z0-9_-]+)/);
+            return match ? `https://lh3.googleusercontent.com/d/${match[1]}` : url;
+        }
+
+        function getImageUrl(student) {
+            return formatDriveLink(getVal(student, 'รูปภาพประกอบ') || getVal(student, 'รูปภาพ') || student['Link']);
+        }
+
+        function initApp() {
+            const now = new Date();
+            document.getElementById('todayDateDisplay').innerText = `วันที่ ${getDutyDateString()}`;
+            Papa.parse(CSV_URL, {
+                download: true,
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    studentData = results.data.filter(row => getVal(row, 'ชื่อ'));
+                    renderGrid(studentData);
+                    stopRefreshAnimation();
+                }
+            });
+        }
+
+        function renderGrid(data, filter = '') {
+            const grid = document.getElementById('seatingGrid');
+            grid.innerHTML = '';
+            const query = filter.toLowerCase().trim();
+            const totalRows = Math.ceil(data.length / SEATS_PER_ROW);
+
+            for (let r = 0; r < totalRows; r++) {
+                const label = document.createElement('div');
+                label.className = "flex items-center justify-center font-black text-blue-900 bg-blue-50 rounded-lg text-[10px]";
+                label.innerHTML = `แถว<br>${r + 1}`;
+                grid.appendChild(label);
+
+                for (let c = 0; c < SEATS_PER_ROW; c++) {
+                    const idx = (r * SEATS_PER_ROW) + c;
+                    const student = data[idx];
+                    const seatNum = idx + 1;
+
+                    if (student) {
+                        const name = (getVal(student, 'ชื่อ') || "").trim();
+                        const nickname = (getVal(student, 'ชื่อเล่น') || "").trim();
+                        const isFemale = (getVal(student, 'ยศ') || "").includes("หญิง");
+                        const hasDuty = checkDuty(student);
+                        const isMatch = query === '' || seatNum.toString() === query || name.toLowerCase().includes(query) || nickname.toLowerCase().includes(query);
+
+                        const card = document.createElement('div');
+                        let dutyStyle = isFemale ? 'border-pink-200' : 'border-blue-100';
+                        if (hasDuty) dutyStyle = isFemale ? 'on-duty-pink-glow' : 'on-duty-glow';
+
+                        card.className = `seat-card relative bg-white rounded-xl shadow-sm flex flex-col items-center p-0 overflow-hidden cursor-pointer border-2 transition-all ${dutyStyle} ${isMatch ? '' : 'opacity-10 grayscale pointer-events-none'}`;
+                        
+                        const img = getImageUrl(student);
+                        card.innerHTML = `
+                            <div class="w-full aspect-square bg-slate-50 flex items-center justify-center overflow-hidden border-b border-slate-100">
+                                ${img ? `<img src="${img}" class="w-full h-full object-cover">` : (isFemale ? FEMALE_ICON : MALE_ICON)}
+                            </div>
+                            <div class="p-1.5 w-full text-center">
+                                <span class="absolute top-1 left-1.5 text-[7px] text-white bg-black/30 px-1 rounded font-black">#${seatNum}</span>
+                                <div class="text-[9px] md:text-[10px] font-bold truncate">${nickname || name}</div>
+                            </div>
+                        `;
+                        card.onclick = () => showModal(student, seatNum, hasDuty, isFemale);
+                        grid.appendChild(card);
+                    } else {
+                        grid.appendChild(document.createElement('div'));
+                    }
+                }
+            }
+        }
+
+        function showModal(student, seatNum, hasDuty, isFemale) {
+            const rank = (getVal(student, 'ยศ') || "").trim();
+            const firstName = (getVal(student, 'ชื่อ') || "").trim();
+            const lastName = (getVal(student, 'นามสกุล') || "").trim();
+            const nickname = (getVal(student, 'ชื่อเล่น') || "").trim();
+            
+            // แก้ไขการดึงเบอร์โทรศัพท์ให้ครอบคลุมชื่อหัวคอลัมน์หลายรูปแบบ
+            const phoneNumber = getVal(student, 'เบอร์โทรศัพท์') || getVal(student, 'เบอร์โทร') || getVal(student, 'โทร') || '-';
+            
+            document.getElementById('modalFullName').innerText = `${rank}${firstName} ${lastName}`;
+            document.getElementById('modalNickname').innerText = nickname ? `ชื่อเล่น: ${nickname}` : '-';
+            document.getElementById('modalPosition').innerText = getVal(student, 'ตำแหน่ง') || '-';
+            document.getElementById('modalPhone').innerText = phoneNumber;
+            
+            const ig = (getVal(student, 'IG') || "").replace('@', '');
+            document.getElementById('modalIG').innerHTML = ig ? `<a href="https://instagram.com/${ig}" target="_blank" class="hover:underline">@${ig}</a>` : '-';
+            document.getElementById('modalStatus').innerText = getVal(student, 'สถานะ') || '-';
+            document.getElementById('modalMessage').innerText = getVal(student, 'อยากจะบอกอะไรกับเพื่อนๆ') || '-';
+            document.getElementById('modalSeatNum').innerText = `ที่นั่ง #${seatNum}`;
+
+            const badge = document.getElementById('modalDutyIndicator');
+            if(hasDuty) {
+                badge.classList.remove('hidden');
+                document.getElementById('modalDutyBadge').className = `flex items-center px-4 py-2 rounded-full text-xs font-black shadow-xl ring-2 ring-white animate-bounce ${isFemale ? 'bg-pink-500 text-white' : 'bg-amber-400 text-blue-900'}`;
+            } else badge.classList.add('hidden');
+
+            const img = getImageUrl(student);
+            const mImg = document.getElementById('modalImg');
+            const mPlaceholder = document.getElementById('modalPlaceholderIcon');
+            
+            if(img) {
+                mImg.src = img;
+                mImg.classList.remove('hidden');
+                mPlaceholder.classList.add('hidden');
+            } else {
+                mImg.classList.add('hidden');
+                mPlaceholder.classList.remove('hidden');
+                mPlaceholder.innerHTML = isFemale ? FEMALE_ICON : MALE_ICON;
+            }
+            document.getElementById('modalOverlay').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+        function refreshData() { document.getElementById('refreshIcon').classList.add('refresh-spin'); initApp(); }
+        function stopRefreshAnimation() { document.getElementById('refreshIcon').classList.remove('refresh-spin'); }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => renderGrid(studentData, e.target.value));
+        window.onload = initApp;
+    </script>
+</body>
+</html>
